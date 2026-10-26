@@ -10,4 +10,4 @@ physical properties.
     pip install -e ".[dev]"
 
 ## Checks
-    ruff check . && ruff format --check . && pytest -q
+    ruff check . && ruff format --check . && mypy && pytest -q
