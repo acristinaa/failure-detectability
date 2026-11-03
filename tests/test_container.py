@@ -99,3 +99,19 @@ def test_container_rests_upright_on_floor_for_one_second() -> None:
     z_axis = data.xmat[body].reshape(3, 3)[:, 2]
     assert z_axis[2] > math.cos(math.radians(1))
     assert abs(data.xpos[body][2]) < 0.002
+
+
+def test_container_friction_decides_contact_friction() -> None:
+    xml = (
+        "<mujoco><worldbody>"
+        '<geom name="floor" type="plane" size="1 1 0.01" friction="1.0 0.005 0.0001"/>'
+        f"{container_body_xml(ContainerParams(friction=0.3))}"
+        "</worldbody></mujoco>"
+    )
+    model = mujoco.MjModel.from_xml_string(xml)
+    data = mujoco.MjData(model)
+    for _ in range(100):
+        mujoco.mj_step(model, data)
+    assert data.ncon > 0
+    for contact in data.contact[: data.ncon]:
+        assert contact.friction[0] == pytest.approx(0.3)

@@ -1,6 +1,9 @@
 """Open cylindrical container: a bottom disc plus a ring of overlapping wall boxes
 Ported from ego2robot's BowlObject (robosuite) to plain MJCF. Sizes and parameter
 ranges come from docs/design.md
+All container geoms have priority 1, so in every contact (fingers, table, obstacle)
+MuJoCo uses the container's friction. Without it, MuJoCo takes the larger of the two
+frictions, and the finger pads' 1.0 would override the hidden friction parameter.
 """
 
 import math
@@ -43,14 +46,15 @@ def inner_radius(params: ContainerParams) -> float:
 
 
 def container_body_xml(params: ContainerParams, name: str = "container") -> str:
-    """MJCF <body> for the container, origin at the centre of its base.
+    """MJCF <body> for the container, origin at the centre of its base
+
     Mass and inertia are set explicitly (thin-walled cylinder) so that the centre of
     mass can be shifted along x by params.com_offset without changing the geometry
     """
     t = params.wall_thickness
     r_wall = OUTER_RADIUS - t / 2  # wall centreline
     half_arc = math.pi * r_wall / N_WALLS * WALL_OVERLAP
-    friction = f"{params.friction} 0.005 0.0001"
+    contact = f'friction="{params.friction} 0.005 0.0001" priority="1"'
 
     i_zz = MASS * OUTER_RADIUS**2
     i_xx = MASS * (OUTER_RADIUS**2 / 2 + HEIGHT**2 / 12)
@@ -58,7 +62,7 @@ def container_body_xml(params: ContainerParams, name: str = "container") -> str:
     geoms = [
         f'<geom name="{name}_bottom" type="cylinder" '
         f'size="{r_wall} {BOTTOM_HALF_THICKNESS}" pos="0 0 {BOTTOM_HALF_THICKNESS}" '
-        f'friction="{friction}"/>'
+        f"{contact}/>"
     ]
     for i in range(N_WALLS):
         a = 2 * math.pi * i / N_WALLS
@@ -66,7 +70,7 @@ def container_body_xml(params: ContainerParams, name: str = "container") -> str:
             f'<geom name="{name}_wall{i}" type="box" '
             f'size="{t / 2} {half_arc} {HEIGHT / 2}" '
             f'pos="{r_wall * math.cos(a)} {r_wall * math.sin(a)} {HEIGHT / 2}" '
-            f'quat="{math.cos(a / 2)} 0 0 {math.sin(a / 2)}" friction="{friction}"/>'
+            f'quat="{math.cos(a / 2)} 0 0 {math.sin(a / 2)}" {contact}/>'
         )
     return (
         f'<body name="{name}">'
