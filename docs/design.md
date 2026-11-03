@@ -9,6 +9,10 @@ The Panda grasps an open cylindrical container (outer radius 3.0 cm, height
 10 cm) with a side grasp and places it upright at a target position on the table.
 An obstacle box between start and target is present in 50% of trials
 
+The table is the plane the robot is mounted on. The obstacle is a 5 cm × 5 cm
+box standing halfway between start and target, aligned with the transport
+direction. The target is a marker without collision
+
 ## Visible parameters
 
 Shown to reviewers. Nothing derived from hidden parameters is shown, including
