@@ -1,6 +1,10 @@
 """Task scene: Menagerie Panda on the table, container, optional obstacle, target
-The table is Menagerie's floor plane: the robot is mounted on the table surface.
+The table is Menagerie's floor plane: the robot is mounted on the table surface
 Positions are in metres in the world frame, with the robot base at the origin
+
+The gripper is stiffer than in Menagerie (100 N/m), which squeezes a 6 cm container
+with only about 3 N. At GRIPPER_STIFFNESS it squeezes with about 60 N, below the
+Franka hand's 70 N continuous force. The control range stays 0 (closed) to 255 (open)
 """
 
 import mujoco
@@ -14,7 +18,20 @@ OBSTACLE_HALF_FOOTPRINT = 0.025  # m, the obstacle is a 5 cm x 5 cm box
 TARGET_RADIUS = 0.03  # m, same as the container's outer radius
 ARM_AND_GRIPPER_QPOS = 9  # 7 arm joints + 2 finger joints
 
+GRIPPER_ACTUATOR = "actuator8"
+GRIPPER_STIFFNESS = 2000.0  # N/m
+GRIPPER_DAMPING = GRIPPER_STIFFNESS / 10  # same ratio as Menagerie
+FINGER_TRAVEL = 0.04  # m, per finger, at control 255
+GRIPPER_CTRL_MAX = 255.0
+
 Point2 = tuple[float, float]
+
+
+def _stiffen_gripper(spec: mujoco.MjSpec) -> None:
+    gripper = spec.actuator(GRIPPER_ACTUATOR)
+    gripper.gainprm[0] = GRIPPER_STIFFNESS * FINGER_TRAVEL / GRIPPER_CTRL_MAX
+    gripper.biasprm[1] = -GRIPPER_STIFFNESS
+    gripper.biasprm[2] = -GRIPPER_DAMPING
 
 
 def build_scene(
@@ -25,6 +42,7 @@ def build_scene(
 ) -> mujoco.MjModel:
     """Compile the scene. The obstacle, if present, stands halfway between start and target"""
     spec = mujoco.MjSpec.from_file(str(PANDA_SCENE_XML))
+    _stiffen_gripper(spec)
 
     child = mujoco.MjSpec.from_string(
         f"<mujoco><worldbody>{container_body_xml(container)}</worldbody></mujoco>"
