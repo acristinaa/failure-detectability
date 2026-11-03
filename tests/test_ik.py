@@ -36,7 +36,7 @@ def robot_parts_on_table(model: mujoco.MjModel, data: mujoco.MjData, qpos: np.nd
     mujoco.mj_forward(model, probe)
     table = model.geom(TABLE_GEOM).id
     robot_root = model.body("link0").id
-    parts = set()
+    parts: set[str] = set()
     for contact in probe.contact[: probe.ncon]:
         if table not in (contact.geom1, contact.geom2):
             continue
