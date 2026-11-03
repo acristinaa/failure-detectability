@@ -1,6 +1,11 @@
 """Inverse kinematics for the Panda tool centre point (TCP), by damped least squares.
+
 The TCP is the point midway between the two finger pads. Menagerie's model has no
-site there, so it is defined as a fixed offset in the hand body's frame
+site there, so it is defined as a fixed offset in the hand body's frame.
+
+A solution is accepted only if no robot part touches the table (the world body).
+Several arm postures can reach the same pose; some twist the arm onto the table.
+Contacts with other bodies (container, obstacle) are not checked here.
 """
 
 import math
@@ -11,8 +16,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 HAND_BODY = "hand"
+ROBOT_ROOT_BODY = "link0"
+WORLD_BODY = 0
 TCP_OFFSET = np.array([0.0, 0.0, 0.1029])  # m, hand frame, centre of the finger pads
 ARM_DOF = 7
+HOME_KEY = "home"
 
 DAMPING = 0.05
 MAX_STEP = 0.2  # rad, largest joint change per iteration
@@ -21,6 +29,7 @@ POS_TOLERANCE = 1e-4  # m
 ROT_TOLERANCE = 1e-3  # rad
 RESTARTS = 30  # extra start configurations, tried only if the first attempt fails
 RESTART_SEED = 0
+RESTART_SPREAD = (0.3, 1.5)  # rad, restarts spread from close to far around home
 
 Vec = NDArray[np.float64]
 
@@ -28,7 +37,7 @@ Vec = NDArray[np.float64]
 @dataclass(frozen=True)
 class IKResult:
     qpos: Vec  # 7 arm joint angles
-    success: bool
+    success: bool  # pose reached and the robot is off the table
     pos_error: float  # m
     rot_error: float  # rad
 
@@ -46,12 +55,29 @@ def side_grasp_quat(approach_yaw: float) -> Vec:
     return quat
 
 
+def home_posture(model: mujoco.MjModel) -> Vec:
+    """Arm joint angles of Menagerie's home keyframe"""
+    result: Vec = model.key_qpos[model.key(HOME_KEY).id][:ARM_DOF].copy()
+    return result
+
+
 def tcp_pose(model: mujoco.MjModel, data: mujoco.MjData) -> tuple[Vec, Vec]:
     """World position (3,) and orientation quaternion (4,, w first) of the TCP"""
     hand = model.body(HAND_BODY).id
     rot = data.xmat[hand].reshape(3, 3)
     pos = data.xpos[hand] + rot @ TCP_OFFSET
     return pos, data.xquat[hand].copy()
+
+
+def robot_touches_table(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
+    """True if any robot geom touches a geom of the world body, i.e. the table"""
+    mujoco.mj_fwdPosition(model, data)
+    robot = model.body(ROBOT_ROOT_BODY).id
+    for contact in data.contact[: data.ncon]:
+        bodies = model.geom_bodyid[[contact.geom1, contact.geom2]]
+        if WORLD_BODY in bodies and robot in model.body_rootid[bodies]:
+            return True
+    return False
 
 
 def _pose_error(
@@ -91,9 +117,10 @@ def _solve_from(
     mujoco.mj_kinematics(model, scratch)
     err = _pose_error(model, scratch, target_pos, target_quat)
     pos_error, rot_error = float(np.linalg.norm(err[:3])), float(np.linalg.norm(err[3:]))
+    reached = pos_error < POS_TOLERANCE and rot_error < ROT_TOLERANCE
     return IKResult(
         qpos=scratch.qpos[:ARM_DOF].copy(),
-        success=pos_error < POS_TOLERANCE and rot_error < ROT_TOLERANCE,
+        success=reached and not robot_touches_table(model, scratch),
         pos_error=pos_error,
         rot_error=rot_error,
     )
@@ -105,9 +132,10 @@ def solve_ik(
     target_pos: Vec,
     target_quat: Vec,
 ) -> IKResult:
-    """Arm joint angles that put the TCP at the target pose
-    Starts from the arm configuration in `data`. If that fails (a local minimum or a
-    joint limit), retries from RESTARTS fixed, seeded configurations, so the result is
+    """Arm joint angles that put the TCP at the target pose, with the robot off the table
+    Starts from the arm configuration in `data`. If that fails (a local minimum, a
+    joint limit, or a posture on the table), retries from RESTARTS seeded
+    configurations around the home posture, from close to far, so the result is
     deterministic. Works on a copy, so the simulation state is not changed. Joint
     limits are respected. On failure, returns the closest attempt with success=False
     """
@@ -122,9 +150,11 @@ def solve_ik(
 
     rng = np.random.default_rng(RESTART_SEED)
     low, high = model.jnt_range[:ARM_DOF, 0], model.jnt_range[:ARM_DOF, 1]
-    for _ in range(RESTARTS):
+    home = home_posture(model)
+    for spread in np.linspace(*RESTART_SPREAD, RESTARTS):
         scratch.qpos[:] = data.qpos
-        scratch.qpos[:ARM_DOF] = rng.uniform(low, high)
+        noise = rng.uniform(-spread, spread, ARM_DOF)
+        scratch.qpos[:ARM_DOF] = np.clip(home + noise, low, high)
         result = _solve_from(model, scratch, target_pos, target_quat)
         if result.success:
             return result

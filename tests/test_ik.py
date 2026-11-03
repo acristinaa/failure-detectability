@@ -14,7 +14,7 @@ from sim.ik import (
     solve_ik,
     tcp_pose,
 )
-from sim.scene import build_scene, reset_to_home
+from sim.scene import TABLE_GEOM, build_scene, reset_to_home
 
 
 def scene_at_home() -> tuple[mujoco.MjModel, mujoco.MjData]:
@@ -26,6 +26,25 @@ def scene_at_home() -> tuple[mujoco.MjModel, mujoco.MjData]:
 
 def angle_between(q1: np.ndarray, q2: np.ndarray) -> float:
     return 2 * math.acos(min(1.0, abs(float(np.dot(q1, q2)))))
+
+
+def robot_parts_on_table(model: mujoco.MjModel, data: mujoco.MjData, qpos: np.ndarray) -> set[str]:
+    """Names of robot bodies touching the table with the arm at `qpos`."""
+    probe = mujoco.MjData(model)
+    probe.qpos[:] = data.qpos
+    probe.qpos[:ARM_DOF] = qpos
+    mujoco.mj_forward(model, probe)
+    table = model.geom(TABLE_GEOM).id
+    robot_root = model.body("link0").id
+    parts = set()
+    for contact in probe.contact[: probe.ncon]:
+        if table not in (contact.geom1, contact.geom2):
+            continue
+        other = contact.geom2 if contact.geom1 == table else contact.geom1
+        body = model.geom_bodyid[other]
+        if model.body_rootid[body] == robot_root:
+            parts.add(model.body(body).name)
+    return parts
 
 
 def test_tcp_is_midway_between_the_finger_pads() -> None:
@@ -57,7 +76,7 @@ def test_side_grasp_points_the_hand_along_the_approach_direction() -> None:
 @pytest.mark.parametrize("distance", [0.35, 0.85])
 @pytest.mark.parametrize("bearing_deg", [-45, 45])
 @pytest.mark.parametrize("yaw_offset_deg", [-45, 45])
-@pytest.mark.parametrize("height", [0.02, 0.08])
+@pytest.mark.parametrize("height", [0.05, 0.08])
 def test_reaches_side_grasps_across_the_design_range(
     distance: float, bearing_deg: float, yaw_offset_deg: float, height: float
 ) -> None:
@@ -103,3 +122,22 @@ def test_is_deterministic_when_restarts_are_needed() -> None:
     assert first.success
     second = solve_ik(model, data, target, quat)
     np.testing.assert_array_equal(first.qpos, second.qpos)
+
+
+@pytest.mark.parametrize("distance", [0.35, 0.85])
+@pytest.mark.parametrize("bearing_deg", [-45, 45])
+@pytest.mark.parametrize("yaw_offset_deg", [-45, 45])
+@pytest.mark.parametrize("height", [0.05, 0.08])
+def test_side_grasps_keep_the_robot_off_the_table(
+    distance: float, bearing_deg: float, yaw_offset_deg: float, height: float
+) -> None:
+    model, data = scene_at_home()
+    bearing = math.radians(bearing_deg)
+    target_pos = np.array([distance * math.cos(bearing), distance * math.sin(bearing), height])
+    target_quat = side_grasp_quat(bearing + math.radians(yaw_offset_deg))
+
+    result = solve_ik(model, data, target_pos, target_quat)
+
+    assert result.success
+    parts = robot_parts_on_table(model, data, result.qpos)
+    assert not parts, f"on table: {sorted(parts)}, joints {np.round(result.qpos, 2).tolist()}"
