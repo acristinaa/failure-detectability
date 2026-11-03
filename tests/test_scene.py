@@ -74,3 +74,13 @@ def test_scene_is_at_rest_for_two_seconds_without_robot_contacts() -> None:
             assert table in (c.geom1, c.geom2), "contact other than with the table"
     np.testing.assert_allclose(data.qpos[:7], home[:7], atol=0.01)
     np.testing.assert_allclose(data.xpos[model.body("container").id], [*START, 0.0], atol=0.002)
+
+
+def test_gripper_squeezes_the_container_with_a_realistic_force() -> None:
+    model, data = scene_at_home(obstacle_height=None)
+    gripper = model.actuator("actuator8").id
+    data.qpos[7:9] = 0.03  # each finger 3 cm open: closed on the 6 cm container
+    data.qvel[:] = 0.0
+    data.ctrl[gripper] = 0.0  # command "closed"
+    mujoco.mj_forward(model, data)
+    assert 50.0 <= abs(data.actuator_force[gripper]) <= 70.0
