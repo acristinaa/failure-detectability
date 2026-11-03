@@ -1,0 +1,70 @@
+"""Task scene: Menagerie Panda on the table, container, optional obstacle, target
+The table is Menagerie's floor plane: the robot is mounted on the table surface.
+Positions are in metres in the world frame, with the robot base at the origin
+"""
+
+import mujoco
+import numpy as np
+
+from sim.assets import PANDA_SCENE_XML
+from sim.container import ContainerParams, container_body_xml
+
+TABLE_GEOM = "floor"
+OBSTACLE_HALF_FOOTPRINT = 0.025  # m, the obstacle is a 5 cm x 5 cm box
+TARGET_RADIUS = 0.03  # m, same as the container's outer radius
+ARM_AND_GRIPPER_QPOS = 9  # 7 arm joints + 2 finger joints
+
+Point2 = tuple[float, float]
+
+
+def build_scene(
+    container: ContainerParams,
+    start: Point2,
+    target: Point2,
+    obstacle_height: float | None,
+) -> mujoco.MjModel:
+    """Compile the scene. The obstacle, if present, stands halfway between start and target"""
+    spec = mujoco.MjSpec.from_file(str(PANDA_SCENE_XML))
+
+    child = mujoco.MjSpec.from_string(
+        f"<mujoco><worldbody>{container_body_xml(container)}</worldbody></mujoco>"
+    )
+    frame = spec.worldbody.add_frame(pos=[start[0], start[1], 0.0])
+    frame.attach_body(child.body("container"), "", "")
+
+    spec.worldbody.add_site(
+        name="target",
+        type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+        size=[TARGET_RADIUS, 0.0005, 0],
+        pos=[target[0], target[1], 0.0005],
+        rgba=[0.1, 0.8, 0.1, 0.5],
+    )
+
+    if obstacle_height is not None:
+        mid = (np.asarray(start) + np.asarray(target)) / 2
+        yaw = float(np.arctan2(target[1] - start[1], target[0] - start[0]))
+        obstacle = spec.worldbody.add_body(
+            name="obstacle",
+            pos=[mid[0], mid[1], obstacle_height / 2],
+            quat=[np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)],
+        )
+        obstacle.add_geom(
+            name="obstacle",
+            type=mujoco.mjtGeom.mjGEOM_BOX,
+            size=[OBSTACLE_HALF_FOOTPRINT, OBSTACLE_HALF_FOOTPRINT, obstacle_height / 2],
+            rgba=[0.6, 0.3, 0.2, 1],
+        )
+
+    return spec.compile()
+
+
+def reset_to_home(model: mujoco.MjModel, data: mujoco.MjData) -> None:
+    """Arm and gripper at Menagerie's home pose, container at its start position
+    mj_resetDataKeyframe would also move the container to the origin, because the
+    keyframe has no entry for the container's free joint.
+    """
+    mujoco.mj_resetData(model, data)
+    home = model.key("home").id
+    data.qpos[:ARM_AND_GRIPPER_QPOS] = model.key_qpos[home][:ARM_AND_GRIPPER_QPOS]
+    data.ctrl[:] = model.key_ctrl[home]
+    mujoco.mj_forward(model, data)
