@@ -20,7 +20,7 @@ in images, where the container is drawn as a closed cylinder of fixed size
 
 | Parameter | Range / values |
 |---|---|
-| Grasp height | 0.2–0.8 of container height |
+| Grasp height | 0.5–0.8 of container height (lower side grasps put the hand on the table) |
 | Approach yaw | −45° to +45° |
 | Offset from container axis | 0–2.5 cm |
 | Target position | 0.35–0.85 m from robot base |
