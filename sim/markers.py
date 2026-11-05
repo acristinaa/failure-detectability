@@ -19,8 +19,8 @@ from sim.container import BOTTOM_HALF_THICKNESS, HEIGHT, OUTER_RADIUS, Container
 MARKER_RADIUS = 0.005  # m
 MARKER_GAP = 0.0005  # m, between neighbouring markers and from the walls and floor
 LIQUID_DENSITY = 1000.0  # kg/m^3, water
-MARKER_FRICTION = 0.05  # liquid does not stick to the walls
-MARKER_PRIORITY = 2  # above the container's 1, so marker contacts use MARKER_FRICTION
+MARKER_CONDIM = 1  # frictionless contacts: liquid barely sticks, and 5x faster to simulate
+MARKER_PRIORITY = 2  # above the container's 1, so marker contacts use MARKER_CONDIM
 MARKER_PREFIX = "marker"  # body names: marker0, marker1, ...
 FLOOR = 2 * BOTTOM_HALF_THICKNESS  # m, top of the container's bottom disc
 

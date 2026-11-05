@@ -13,7 +13,7 @@ import numpy as np
 from sim.assets import PANDA_SCENE_XML
 from sim.container import ContainerParams, container_body_xml
 from sim.markers import (
-    MARKER_FRICTION,
+    MARKER_CONDIM,
     MARKER_PREFIX,
     MARKER_PRIORITY,
     MARKER_RADIUS,
@@ -53,7 +53,7 @@ def _add_markers(spec: mujoco.MjSpec, container: ContainerParams, start: Point2)
             type=mujoco.mjtGeom.mjGEOM_SPHERE,
             size=[MARKER_RADIUS, 0, 0],
             mass=mass,
-            friction=[MARKER_FRICTION, 0.005, 0.0001],
+            condim=MARKER_CONDIM,
             priority=MARKER_PRIORITY,
             rgba=[0.2, 0.4, 0.9, 1],
         )
