@@ -23,7 +23,8 @@ in images, where the container is drawn as a closed cylinder of fixed size
 | Grasp height | 0.5–0.8 of container height (lower side grasps put the hand on the table) |
 | Approach yaw | −45° to +45° |
 | Offset from container axis | 0–2.5 cm |
-| Target position | 0.35–0.85 m from robot base |
+| Start position | 0.35–0.85 m from robot base, bearing −45° to +45° |
+| Target position | 0.35–0.85 m from robot base, bearing −45° to +45° |
 | Transport distance | 0.20–0.60 m (derived from start and target) |
 | Obstacle height (if present) | 0.05–0.25 m |
 | Approach velocity | 0.05–0.20 m/s |
