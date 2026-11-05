@@ -12,6 +12,14 @@ import numpy as np
 
 from sim.assets import PANDA_SCENE_XML
 from sim.container import ContainerParams, container_body_xml
+from sim.markers import (
+    MARKER_FRICTION,
+    MARKER_PREFIX,
+    MARKER_PRIORITY,
+    MARKER_RADIUS,
+    marker_mass,
+    marker_positions,
+)
 
 TABLE_GEOM = "floor"
 OBSTACLE_HALF_FOOTPRINT = 0.025  # m, the obstacle is a 5 cm x 5 cm box
@@ -34,6 +42,23 @@ def _stiffen_gripper(spec: mujoco.MjSpec) -> None:
     gripper.biasprm[2] = -GRIPPER_DAMPING
 
 
+def _add_markers(spec: mujoco.MjSpec, container: ContainerParams, start: Point2) -> None:
+    mass = marker_mass(container)
+    for i, (x, y, z) in enumerate(marker_positions(container)):
+        marker = spec.worldbody.add_body(
+            name=f"{MARKER_PREFIX}{i}", pos=[start[0] + x, start[1] + y, z]
+        )
+        marker.add_freejoint()
+        marker.add_geom(
+            type=mujoco.mjtGeom.mjGEOM_SPHERE,
+            size=[MARKER_RADIUS, 0, 0],
+            mass=mass,
+            friction=[MARKER_FRICTION, 0.005, 0.0001],
+            priority=MARKER_PRIORITY,
+            rgba=[0.2, 0.4, 0.9, 1],
+        )
+
+
 def build_scene(
     container: ContainerParams,
     start: Point2,
@@ -49,6 +74,7 @@ def build_scene(
     )
     frame = spec.worldbody.add_frame(pos=[start[0], start[1], 0.0])
     frame.attach_body(child.body("container"), "", "")
+    _add_markers(spec, container, start)
 
     spec.worldbody.add_site(
         name="target",

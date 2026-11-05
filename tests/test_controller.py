@@ -31,7 +31,7 @@ class Run:
 
 
 def run(plan: GraspPlan) -> Run:
-    model = build_scene(ContainerParams(), plan.start, plan.target, None)
+    model = build_scene(ContainerParams(fill_level=0.0), plan.start, plan.target, None)
     data = mujoco.MjData(model)
     reset_to_home(model, data)
     table = model.geom(TABLE_GEOM).id
