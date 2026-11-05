@@ -23,6 +23,7 @@ from sim.trial import Trial, sample_trial
 DEFAULT_OUT = Path("data/raw")
 FINGER_BODIES = ("left_finger", "right_finger")
 OBSTACLE_GEOM = "obstacle"
+SAMPLE_WIDTHS = {"container_pos": 3, "container_quat": 4, "container_in_hand": 3}
 
 Arr = NDArray[Any]
 
@@ -128,7 +129,12 @@ class _Recorder:
         s["tilt"].append(container_tilt(model, data))
 
     def log(self, seed: int, result: ControllerResult, wall_time: float) -> TrialLog:
-        arrays = {name: np.array(values) for name, values in self.samples.items()}
+        arrays = {
+            name: np.array(values)
+            if values or name not in SAMPLE_WIDTHS
+            else np.empty((0, SAMPLE_WIDTHS[name]))
+            for name, values in self.samples.items()
+        }
         return TrialLog(
             seed=seed,
             completed=result.completed,
