@@ -7,8 +7,10 @@ import numpy as np
 import pytest
 
 from sim.container import ContainerParams
-from sim.controller import PHASES, ControllerResult, GraspPlan, execute
+from sim.controller import PHASES, ControllerResult, execute
+from sim.planner import GraspPlan
 from sim.scene import TABLE_GEOM, build_scene, reset_to_home
+from sim.trial import sample_trial
 
 NOMINAL = GraspPlan(
     start=(0.5, -0.2),
@@ -101,3 +103,9 @@ def test_plan_holds_only_visible_parameters() -> None:
         "transport_velocity",
     }
     assert set(inspect.signature(execute).parameters) == {"model", "data", "plan", "on_step"}
+
+
+def test_plan_with_reachable_waypoints_is_executed_to_the_end() -> None:
+    # Seed 6: every waypoint is reachable on its own, but step-by-step IK failed in transport
+    outcome = run(sample_trial(6).plan)
+    assert outcome.result.completed, outcome.result.reason
