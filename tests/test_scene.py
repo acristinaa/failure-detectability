@@ -18,7 +18,7 @@ TARGET = (0.5, 0.2)
 def scene_at_home(
     obstacle_height: float | None = 0.15,
 ) -> tuple[mujoco.MjModel, mujoco.MjData]:
-    model = build_scene(ContainerParams(), START, TARGET, obstacle_height)
+    model = build_scene(ContainerParams(fill_level=0.0), START, TARGET, obstacle_height)
     data = mujoco.MjData(model)
     reset_to_home(model, data)
     return model, data
