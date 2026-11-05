@@ -10,6 +10,7 @@ from sim.ik import (
     POS_TOLERANCE,
     ROT_TOLERANCE,
     _solve_from,
+    ik_candidates,
     side_grasp_quat,
     solve_ik,
     tcp_pose,
@@ -141,3 +142,15 @@ def test_side_grasps_keep_the_robot_off_the_table(
     assert result.success
     parts = robot_parts_on_table(model, data, result.qpos)
     assert not parts, f"on table: {sorted(parts)}, joints {np.round(result.qpos, 2).tolist()}"
+
+
+def test_ik_candidates_are_distinct_successes_starting_with_solve_ik() -> None:
+    model, data = scene_at_home()
+    target = np.array([0.5, 0.0, 0.2])
+    quat = side_grasp_quat(0.0)
+    candidates = ik_candidates(model, data, target, quat, 5)
+    assert len(candidates) >= 2
+    np.testing.assert_array_equal(candidates[0], solve_ik(model, data, target, quat).qpos)
+    for i, a in enumerate(candidates):
+        for b in candidates[i + 1 :]:
+            assert np.linalg.norm(a - b) > 0.1
