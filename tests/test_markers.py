@@ -8,7 +8,6 @@ import pytest
 from sim.container import BOTTOM_HALF_THICKNESS, HEIGHT, ContainerParams, inner_radius
 from sim.markers import (
     LIQUID_DENSITY,
-    MARKER_FRICTION,
     MARKER_RADIUS,
     container_tilt,
     count_escaped,
@@ -108,17 +107,16 @@ def test_markers_moved_out_of_the_container_count_as_escaped() -> None:
     assert count_escaped(model, data) == 3
 
 
-def test_markers_slide_on_the_container_with_low_friction() -> None:
+def test_marker_contacts_are_frictionless() -> None:
     model, data = scene(ContainerParams(fill_level=0.5, friction=1.0))
     for _ in range(100):
         mujoco.mj_step(model, data)
-    container = model.body("container").id
     markers = set(marker_body_ids(model))
     checked = 0
     for contact in data.contact[: data.ncon]:
         bodies = {model.geom_bodyid[contact.geom1], model.geom_bodyid[contact.geom2]}
-        if container in bodies and bodies & markers:
-            assert contact.friction[0] == pytest.approx(MARKER_FRICTION)
+        if bodies & markers:
+            assert contact.dim == 1
             checked += 1
     assert checked > 0
 
