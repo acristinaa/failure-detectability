@@ -9,6 +9,7 @@ Contacts with other bodies (container, obstacle) are not checked here.
 """
 
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import mujoco
@@ -30,6 +31,7 @@ ROT_TOLERANCE = 1e-3  # rad
 RESTARTS = 30  # extra start configurations, tried only if the first attempt fails
 RESTART_SEED = 0
 RESTART_SPREAD = (0.3, 1.5)  # rad, restarts spread from close to far around home
+DISTINCT_SOLUTIONS = 0.1  # rad, minimum distance between two IK candidates
 
 Vec = NDArray[np.float64]
 
@@ -126,38 +128,68 @@ def _solve_from(
     )
 
 
+def _start_configurations(model: mujoco.MjModel, data: mujoco.MjData) -> Iterator[Vec]:
+    """The arm configuration in `data`, then RESTARTS seeded ones around home, close to far"""
+    yield data.qpos[:ARM_DOF].copy()
+    rng = np.random.default_rng(RESTART_SEED)
+    low, high = model.jnt_range[:ARM_DOF, 0], model.jnt_range[:ARM_DOF, 1]
+    home = home_posture(model)
+    for spread in np.linspace(*RESTART_SPREAD, RESTARTS):
+        noise = rng.uniform(-spread, spread, ARM_DOF)
+        yield np.clip(home + noise, low, high)
+
+
+def _attempts(
+    model: mujoco.MjModel, data: mujoco.MjData, target_pos: Vec, target_quat: Vec
+) -> Iterator[IKResult]:
+    target_pos = np.asarray(target_pos, dtype=np.float64)
+    target_quat = np.asarray(target_quat, dtype=np.float64)
+    target_quat = target_quat / np.linalg.norm(target_quat)
+    scratch = mujoco.MjData(model)
+    for start in _start_configurations(model, data):
+        scratch.qpos[:] = data.qpos
+        scratch.qpos[:ARM_DOF] = start
+        yield _solve_from(model, scratch, target_pos, target_quat)
+
+
 def solve_ik(
     model: mujoco.MjModel,
     data: mujoco.MjData,
     target_pos: Vec,
     target_quat: Vec,
 ) -> IKResult:
-    """Arm joint angles that put the TCP at the target pose, with the robot off the table
+    """Arm joint angles that put the TCP at the target pose, with the robot off the table.
+
     Starts from the arm configuration in `data`. If that fails (a local minimum, a
     joint limit, or a posture on the table), retries from RESTARTS seeded
     configurations around the home posture, from close to far, so the result is
     deterministic. Works on a copy, so the simulation state is not changed. Joint
-    limits are respected. On failure, returns the closest attempt with success=False
+    limits are respected. On failure, returns the closest attempt with success=False.
     """
-    target_pos = np.asarray(target_pos, dtype=np.float64)
-    target_quat = np.asarray(target_quat, dtype=np.float64)
-    target_quat = target_quat / np.linalg.norm(target_quat)
-    scratch = mujoco.MjData(model)
-    scratch.qpos[:] = data.qpos
-    best = _solve_from(model, scratch, target_pos, target_quat)
-    if best.success:
-        return best
-
-    rng = np.random.default_rng(RESTART_SEED)
-    low, high = model.jnt_range[:ARM_DOF, 0], model.jnt_range[:ARM_DOF, 1]
-    home = home_posture(model)
-    for spread in np.linspace(*RESTART_SPREAD, RESTARTS):
-        scratch.qpos[:] = data.qpos
-        noise = rng.uniform(-spread, spread, ARM_DOF)
-        scratch.qpos[:ARM_DOF] = np.clip(home + noise, low, high)
-        result = _solve_from(model, scratch, target_pos, target_quat)
+    best: IKResult | None = None
+    for result in _attempts(model, data, target_pos, target_quat):
         if result.success:
             return result
-        if result.pos_error < best.pos_error:
+        if best is None or result.pos_error < best.pos_error:
             best = result
+    assert best is not None
     return best
+
+
+def ik_candidates(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    target_pos: Vec,
+    target_quat: Vec,
+    limit: int,
+) -> list[Vec]:
+    """Up to `limit` distinct successful solutions, in the order solve_ik tries them"""
+    found: list[Vec] = []
+    for result in _attempts(model, data, target_pos, target_quat):
+        if result.success and all(
+            np.linalg.norm(result.qpos - q) > DISTINCT_SOLUTIONS for q in found
+        ):
+            found.append(result.qpos)
+            if len(found) == limit:
+                break
+    return found

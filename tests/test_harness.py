@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 
 from sim.container import ContainerParams
-from sim.controller import CONTROL_PERIOD, PHASES, GraspPlan
+from sim.controller import PHASES
 from sim.harness import TrialLog, load_log, main, run_trial, save_log
+from sim.planner import CONTROL_PERIOD, GraspPlan
 from sim.trial import Trial
 
 NOMINAL = GraspPlan(

@@ -16,7 +16,7 @@ from sim.container import (
     WALL_THICKNESS_RANGE,
     ContainerParams,
 )
-from sim.controller import GraspPlan
+from sim.planner import GraspPlan
 
 POSITION_DISTANCE_RANGE = (0.35, 0.85)  # m from the robot base, start and target
 POSITION_BEARING_RANGE = (-math.pi / 4, math.pi / 4)  # rad, start and target

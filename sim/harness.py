@@ -14,9 +14,10 @@ import mujoco
 import numpy as np
 from numpy.typing import NDArray
 
-from sim.controller import CONTROL_PERIOD, PHASES, ControllerResult, execute
+from sim.controller import PHASES, ControllerResult, execute
 from sim.ik import HAND_BODY, ROBOT_ROOT_BODY
 from sim.markers import container_tilt, count_escaped
+from sim.planner import CONTROL_PERIOD
 from sim.scene import TABLE_GEOM, build_scene, reset_to_home
 from sim.trial import Trial, sample_trial
 
