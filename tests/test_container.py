@@ -83,6 +83,8 @@ def test_centre_of_mass_offset_moves_the_body_centre_of_mass() -> None:
         {"friction": 1.1},
         {"com_offset": -0.001},
         {"com_offset": 0.016},
+        {"fill_level": -0.1},
+        {"fill_level": 0.95},
     ],
 )
 def test_values_outside_design_ranges_are_rejected(bad: dict[str, float]) -> None:

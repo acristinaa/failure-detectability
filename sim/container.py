@@ -19,6 +19,7 @@ WALL_OVERLAP = 1.08  # each wall box is 8% longer than its arc, so neighbours ov
 WALL_THICKNESS_RANGE = (0.002, 0.006)  # m
 FRICTION_RANGE = (0.3, 1.0)
 COM_OFFSET_RANGE = (0.0, 0.015)  # m
+FILL_RANGE = (0.0, 0.9)  # fraction of the inner height
 
 
 def _check(name: str, value: float, bounds: tuple[float, float]) -> None:
@@ -34,11 +35,13 @@ class ContainerParams:
     wall_thickness: float = 0.004
     friction: float = 0.8
     com_offset: float = 0.0
+    fill_level: float = 0.5
 
     def __post_init__(self) -> None:
         _check("wall_thickness", self.wall_thickness, WALL_THICKNESS_RANGE)
         _check("friction", self.friction, FRICTION_RANGE)
         _check("com_offset", self.com_offset, COM_OFFSET_RANGE)
+        _check("fill_level", self.fill_level, FILL_RANGE)
 
 
 def inner_radius(params: ContainerParams) -> float:
