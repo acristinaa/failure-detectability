@@ -86,3 +86,17 @@ def test_log_survives_a_round_trip_through_a_file(empty_log: TrialLog, tmp_path:
 def test_batch_command_writes_one_log_per_seed(tmp_path: Path) -> None:
     assert main(["--first", "3", "--count", "2", "--out", str(tmp_path)]) == 0
     assert sorted(p.name for p in tmp_path.iterdir()) == ["trial_00003.npz", "trial_00004.npz"]
+
+
+def test_trial_stopped_before_the_first_sample_has_correctly_shaped_arrays(
+    tmp_path: Path,
+) -> None:
+    unreachable = dataclasses.replace(NOMINAL, start=(1.5, 0.0))
+    log = run_trial(dataclasses.replace(EMPTY, plan=unreachable))
+    assert not log.completed
+    assert log.time.shape == (0,)
+    assert log.container_pos.shape == (0, 3)
+    assert log.container_quat.shape == (0, 4)
+    assert log.container_in_hand.shape == (0, 3)
+    loaded = load_log(save_log(log, tmp_path))
+    assert loaded.container_pos.shape == (0, 3)
