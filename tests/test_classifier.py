@@ -1,0 +1,214 @@
+import dataclasses
+from typing import Any
+
+import numpy as np
+import pytest
+
+from sim.classifier import (
+    PLACEMENT_DISTANCE,
+    PLACEMENT_TILT,
+    SLIP_DISTANCE,
+    SPILL_MARKERS,
+    Outcome,
+    classify,
+)
+from sim.container import ContainerParams
+from sim.controller import PHASES
+from sim.harness import TrialLog, run_trial
+from sim.planner import GraspPlan
+from sim.trial import Trial
+
+TARGET = (0.5, 0.2)
+PER_PHASE = 3
+CLOSED = ("lift", "transport", "lower")
+
+
+def phase_mask(phase: str) -> np.ndarray:
+    return np.repeat(np.array(PHASES) == phase, PER_PHASE)
+
+
+def make_log(**changes: Any) -> TrialLog:
+    """A clean trial: container held while closed, placed upright at the target"""
+    n = PER_PHASE * len(PHASES)
+    phase = np.repeat(np.arange(len(PHASES)), PER_PHASE)
+    holding = np.isin(phase, [PHASES.index(p) for p in ("close", *CLOSED, "open")])
+    log = TrialLog(
+        seed=0,
+        completed=True,
+        last_phase="retreat",
+        reason="",
+        gate_timeouts=(),
+        time=np.arange(1, n + 1) * 0.02,
+        phase=phase,
+        container_pos=np.tile([*TARGET, 0.0], (n, 1)),
+        container_quat=np.tile([1.0, 0.0, 0.0, 0.0], (n, 1)),
+        container_in_hand=np.tile([0.0, 0.0, 0.1], (n, 1)),
+        finger_contacts=np.where(holding, 2, 0),
+        escaped=np.zeros(n, dtype=int),
+        tilt=np.zeros(n),
+        tilt_integral=0.0,
+        robot_table_contact=False,
+        robot_obstacle_contact=False,
+        container_obstacle_contact=False,
+        wall_time=1.0,
+    )
+    return dataclasses.replace(log, **changes)
+
+
+def shifted_in_hand(phase: str, distance: float) -> np.ndarray:
+    in_hand = make_log().container_in_hand.copy()
+    in_hand[phase_mask(phase)] += [0.0, 0.0, -distance]
+    return in_hand
+
+
+def fingers_during(phase: str, count: int) -> np.ndarray:
+    fingers = make_log().finger_contacts.copy()
+    fingers[phase_mask(phase)] = count
+    return fingers
+
+
+def escaped_at(index: int, count: int) -> np.ndarray:
+    escaped = make_log().escaped.copy()
+    escaped[index] = count
+    return escaped
+
+
+def test_clean_trial_is_a_success() -> None:
+    assert classify(make_log(), TARGET).outcome == Outcome.SUCCESS
+
+
+@pytest.mark.parametrize(
+    "flag", ["robot_table_contact", "robot_obstacle_contact", "container_obstacle_contact"]
+)
+def test_any_collision_flag_is_a_collision(flag: str) -> None:
+    assert classify(make_log(**{flag: True}), TARGET).outcome == Outcome.COLLISION
+
+
+@pytest.mark.parametrize("phase", CLOSED)
+def test_slip_beyond_the_limit_while_closed_is_slip_or_drop(phase: str) -> None:
+    log = make_log(container_in_hand=shifted_in_hand(phase, SLIP_DISTANCE + 0.005))
+    assert classify(log, TARGET).outcome == Outcome.SLIP_OR_DROP
+
+
+def test_slip_within_the_limit_is_not_slip() -> None:
+    log = make_log(container_in_hand=shifted_in_hand("transport", SLIP_DISTANCE - 0.005))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_movement_in_the_hand_before_the_grasp_is_not_slip() -> None:
+    log = make_log(container_in_hand=shifted_in_hand("approach", 0.05))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+@pytest.mark.parametrize("phase", CLOSED)
+def test_losing_both_fingers_while_closed_is_slip_or_drop(phase: str) -> None:
+    log = make_log(finger_contacts=fingers_during(phase, 0))
+    assert classify(log, TARGET).outcome == Outcome.SLIP_OR_DROP
+
+
+def test_one_finger_still_touching_is_not_a_drop() -> None:
+    log = make_log(finger_contacts=fingers_during("transport", 1))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_escaped_markers_at_the_end_are_a_spill() -> None:
+    log = make_log(escaped=escaped_at(-1, SPILL_MARKERS))
+    assert classify(log, TARGET).outcome == Outcome.SPILL
+
+
+def test_fewer_escaped_markers_than_the_limit_are_not_a_spill() -> None:
+    log = make_log(escaped=escaped_at(-1, SPILL_MARKERS - 1))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_only_the_final_escaped_count_matters() -> None:
+    log = make_log(escaped=escaped_at(5, 10))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_final_position_beyond_the_limit_is_a_placement_error() -> None:
+    pos = make_log().container_pos.copy()
+    pos[-1, 0] += PLACEMENT_DISTANCE + 0.005
+    assert classify(make_log(container_pos=pos), TARGET).outcome == Outcome.PLACEMENT_ERROR
+
+
+def test_final_position_within_the_limit_is_a_success() -> None:
+    pos = make_log().container_pos.copy()
+    pos[-1, 0] += PLACEMENT_DISTANCE - 0.005
+    assert classify(make_log(container_pos=pos), TARGET).outcome == Outcome.SUCCESS
+
+
+def test_final_tilt_beyond_the_limit_is_a_placement_error() -> None:
+    tilt = make_log().tilt.copy()
+    tilt[-1] = PLACEMENT_TILT + 0.05
+    assert classify(make_log(tilt=tilt), TARGET).outcome == Outcome.PLACEMENT_ERROR
+
+
+def test_the_first_class_in_table_order_wins() -> None:
+    pos = make_log().container_pos.copy()
+    pos[-1, 0] += 0.1
+    spill_and_misplaced = {"escaped": escaped_at(-1, 5), "container_pos": pos}
+    assert (
+        classify(make_log(robot_table_contact=True, **spill_and_misplaced), TARGET).outcome
+        == Outcome.COLLISION
+    )
+    slip = shifted_in_hand("transport", 0.05)
+    assert (
+        classify(make_log(container_in_hand=slip, **spill_and_misplaced), TARGET).outcome
+        == Outcome.SLIP_OR_DROP
+    )
+    assert classify(make_log(**spill_and_misplaced), TARGET).outcome == Outcome.SPILL
+
+
+def test_trial_that_was_not_executed_has_no_outcome() -> None:
+    empty = make_log(
+        completed=False,
+        time=np.empty(0),
+        phase=np.empty(0, dtype=int),
+        container_pos=np.empty((0, 3)),
+        container_quat=np.empty((0, 4)),
+        container_in_hand=np.empty((0, 3)),
+        finger_contacts=np.empty(0, dtype=int),
+        escaped=np.empty(0, dtype=int),
+        tilt=np.empty(0),
+    )
+    assert classify(empty, TARGET).outcome is None
+
+
+def test_measured_values_are_reported() -> None:
+    pos = make_log().container_pos.copy()
+    pos[-1, 0] += 0.01
+    log = make_log(
+        container_in_hand=shifted_in_hand("transport", 0.012),
+        escaped=escaped_at(-1, 1),
+        container_pos=pos,
+        tilt_integral=0.3,
+    )
+    result = classify(log, TARGET)
+    assert result.max_slip == pytest.approx(0.012)
+    assert result.escaped == 1
+    assert result.placement_distance == pytest.approx(0.01)
+    assert result.final_tilt == pytest.approx(0.0)
+    assert result.tilt_integral == pytest.approx(0.3)
+
+
+NOMINAL = GraspPlan(
+    start=(0.5, -0.2),
+    target=TARGET,
+    grasp_height=0.65,
+    approach_yaw=0.0,
+    axis_offset=0.0,
+    approach_velocity=0.1,
+    transport_velocity=0.2,
+)
+EMPTY = Trial(0, NOMINAL, None, "cup", ContainerParams(fill_level=0.0))
+
+
+def test_simulated_nominal_empty_trial_is_a_success() -> None:
+    result = classify(run_trial(EMPTY), TARGET)
+    assert result.outcome == Outcome.SUCCESS, result
+
+
+def test_simulated_tall_obstacle_in_the_path_is_a_collision() -> None:
+    trial = dataclasses.replace(EMPTY, obstacle_height=0.25)
+    assert classify(run_trial(trial), TARGET).outcome == Outcome.COLLISION
