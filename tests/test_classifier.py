@@ -16,7 +16,7 @@ from sim.container import ContainerParams
 from sim.controller import PHASES
 from sim.harness import TrialLog, run_trial
 from sim.planner import GraspPlan
-from sim.trial import Trial
+from sim.trial import Trial, sample_trial
 
 TARGET = (0.5, 0.2)
 PER_PHASE = 3
@@ -218,3 +218,9 @@ def test_simulated_transport_at_0_30_keeps_the_container() -> None:
     fast = dataclasses.replace(NOMINAL, transport_velocity=0.30)
     result = classify(run_trial(Trial(0, fast, None, "cup", ContainerParams())), TARGET)
     assert result.outcome == Outcome.SUCCESS, result
+
+
+def test_simulated_release_does_not_drag_the_container() -> None:
+    # Seed 14: set down 0.6 cm from the target, dragged to 10 cm by the old retreat
+    trial = sample_trial(14)
+    assert classify(run_trial(trial), trial.plan.target).outcome == Outcome.SUCCESS
