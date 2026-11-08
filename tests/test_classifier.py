@@ -220,7 +220,9 @@ def test_simulated_transport_at_0_30_keeps_the_container() -> None:
     assert result.outcome == Outcome.SUCCESS, result
 
 
-def test_simulated_release_does_not_drag_the_container() -> None:
-    # Seed 14: set down 0.6 cm from the target, dragged to 10 cm by the old retreat
-    trial = sample_trial(14)
-    assert classify(run_trial(trial), trial.plan.target).outcome == Outcome.SUCCESS
+def test_simulated_retreat_does_not_drag_the_container() -> None:
+    # Seed 14: the old retreat (10 cm back along the approach) dragged it about 8 cm
+    log = run_trial(sample_trial(14))
+    released = np.flatnonzero(log.phase == PHASES.index("open"))[-1]
+    moved = np.linalg.norm(log.container_pos[-1, :2] - log.container_pos[released, :2])
+    assert moved < 0.01

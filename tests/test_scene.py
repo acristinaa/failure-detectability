@@ -83,4 +83,4 @@ def test_gripper_squeezes_the_container_with_a_realistic_force() -> None:
     data.qvel[:] = 0.0
     data.ctrl[gripper] = 0.0  # command "closed"
     mujoco.mj_forward(model, data)
-    assert 50.0 <= abs(data.actuator_force[gripper]) <= 70.0
+    assert 25.0 <= abs(data.actuator_force[gripper]) <= 35.0
