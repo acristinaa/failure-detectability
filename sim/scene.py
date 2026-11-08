@@ -3,8 +3,9 @@ The table is Menagerie's floor plane: the robot is mounted on the table surface
 Positions are in metres in the world frame, with the robot base at the origin
 
 The gripper is stiffer than in Menagerie (100 N/m), which squeezes a 6 cm container
-with only about 3 N. At GRIPPER_STIFFNESS it squeezes with about 60 N, below the
-Franka hand's 70 N continuous force. The control range stays 0 (closed) to 255 (open)
+with only about 3 N. At GRIPPER_STIFFNESS it squeezes with about 30 N: below the
+Franka hand's 70 N continuous force, and gentle enough that the hidden container
+properties decide whether it slips. The control range stays 0 (closed) to 255 (open).
 """
 
 import mujoco
@@ -27,7 +28,7 @@ TARGET_RADIUS = 0.03  # m, same as the container's outer radius
 ARM_AND_GRIPPER_QPOS = 9  # 7 arm joints + 2 finger joints
 
 GRIPPER_ACTUATOR = "actuator8"
-GRIPPER_STIFFNESS = 2000.0  # N/m
+GRIPPER_STIFFNESS = 1000.0  # N/m
 GRIPPER_DAMPING = GRIPPER_STIFFNESS / 10  # same ratio as Menagerie
 FINGER_TRAVEL = 0.04  # m, per finger, at control 255
 GRIPPER_CTRL_MAX = 255.0
