@@ -212,3 +212,9 @@ def test_simulated_nominal_empty_trial_is_a_success() -> None:
 def test_simulated_tall_obstacle_in_the_path_is_a_collision() -> None:
     trial = dataclasses.replace(EMPTY, obstacle_height=0.25)
     assert classify(run_trial(trial), TARGET).outcome == Outcome.COLLISION
+
+
+def test_simulated_transport_at_0_30_keeps_the_container() -> None:
+    fast = dataclasses.replace(NOMINAL, transport_velocity=0.30)
+    result = classify(run_trial(Trial(0, fast, None, "cup", ContainerParams())), TARGET)
+    assert result.outcome == Outcome.SUCCESS, result

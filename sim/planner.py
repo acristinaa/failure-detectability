@@ -129,11 +129,12 @@ def _line(
     velocity: float,
     phase: str,
 ) -> Vec:
-    n = max(1, math.ceil(float(np.linalg.norm(b - a)) / (velocity * CONTROL_PERIOD)))
+    # Smooth start and stop: s = 0.5 - 0.5 cos(pi t / T) peaks at velocity when T = pi d / 2v
+    n = max(1, math.ceil(math.pi * float(np.linalg.norm(b - a)) / (2 * velocity * CONTROL_PERIOD)))
     rows: list[Vec] = []
     q = q_start
     for i in range(1, n + 1):
-        point = a + (b - a) * i / n
+        point = a + (b - a) * (0.5 - 0.5 * math.cos(math.pi * i / n))
         scratch.qpos[:ARM_DOF] = q
         result = _solve_from(model, scratch, point, quat)
         if not result.success:
