@@ -10,7 +10,7 @@ from sim.planner import (
     CONTROL_PERIOD,
     PLACE_HEIGHT,
     PREGRASP_BACKOFF,
-    RETREAT_DISTANCE,
+    RETREAT_LIFT,
     TRANSPORT_HEIGHT,
     GraspPlan,
     plan_motion,
@@ -48,7 +48,8 @@ def test_waypoints_follow_the_controller_design() -> None:
     np.testing.assert_allclose(w.lift, [*NOMINAL.start, TRANSPORT_HEIGHT + grasp_z])
     np.testing.assert_allclose(w.above_target, [*NOMINAL.target, TRANSPORT_HEIGHT + grasp_z])
     np.testing.assert_allclose(w.place, [*NOMINAL.target, PLACE_HEIGHT + grasp_z])
-    np.testing.assert_allclose(w.retreat, w.place - RETREAT_DISTANCE * approach)
+    np.testing.assert_allclose(w.retreat, w.place + [0.0, 0.0, RETREAT_LIFT])
+    assert w.retreat[2] > HEIGHT
 
 
 def test_planned_path_has_no_jumps() -> None:

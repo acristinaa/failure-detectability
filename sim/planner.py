@@ -19,7 +19,7 @@ CONTROL_PERIOD = 0.02  # s, 50 Hz
 PREGRASP_BACKOFF = 0.10  # m, TCP distance behind the grasp point before the approach
 TRANSPORT_HEIGHT = 0.15  # m, container bottom above the table during transport
 PLACE_HEIGHT = 0.003  # m, container bottom above the table when released
-RETREAT_DISTANCE = 0.10  # m
+RETREAT_LIFT = 0.06  # m, straight up after release, so the fingers clear the rim first
 MOVE_TO_PREGRASP_TIME = 2.0  # s
 START_CANDIDATES = 8  # IK solutions above the pre-grasp point to try as path starts
 PATH_PHASES = ("pregrasp", "approach", "lift", "transport", "lower", "retreat")
@@ -108,7 +108,7 @@ def waypoints(plan: GraspPlan) -> Waypoints:
         lift=np.array([grasp[0], grasp[1], lift_z]),
         above_target=above_target,
         place=place,
-        retreat=place - RETREAT_DISTANCE * approach,
+        retreat=place + np.array([0.0, 0.0, RETREAT_LIFT]),
     )
 
 
