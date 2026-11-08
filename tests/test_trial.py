@@ -10,6 +10,10 @@ from sim.container import (
     ContainerParams,
 )
 from sim.trial import (
+    ADVERSE_COM_OFFSET_RANGE,
+    ADVERSE_FILL_RANGE,
+    ADVERSE_FRICTION_RANGE,
+    ADVERSE_WALL_THICKNESS_RANGE,
     APPROACH_VELOCITY_RANGE,
     APPROACH_YAW_RANGE,
     AXIS_OFFSET_RANGE,
@@ -92,3 +96,29 @@ def test_at_nominal_keeps_the_visible_and_resets_the_hidden_parameters() -> None
     assert nominal.object_label == trial.object_label
     assert nominal.seed == trial.seed
     assert nominal.container == ContainerParams()
+
+
+def test_even_seeds_use_the_full_ranges_and_odd_seeds_the_adverse_ends() -> None:
+    assert sample_trial(4).stratum == "full"
+    assert sample_trial(5).stratum == "adverse"
+
+
+def test_adverse_seeds_draw_hidden_parameters_from_the_adverse_ends(trials: list[Trial]) -> None:
+    adverse = [t for t in trials if t.seed % 2 == 1]
+    assert adverse
+    for trial in adverse:
+        c = trial.container
+        assert within(c.fill_level, ADVERSE_FILL_RANGE)
+        assert within(c.friction, ADVERSE_FRICTION_RANGE)
+        assert within(c.com_offset, ADVERSE_COM_OFFSET_RANGE)
+        assert within(c.wall_thickness, ADVERSE_WALL_THICKNESS_RANGE)
+
+
+def test_full_seeds_still_reach_beyond_the_adverse_ends(trials: list[Trial]) -> None:
+    full = [t for t in trials if t.seed % 2 == 0]
+    assert max(t.container.friction for t in full) > ADVERSE_FRICTION_RANGE[1]
+    assert min(t.container.fill_level for t in full) < ADVERSE_FILL_RANGE[0]
+
+
+def test_at_nominal_keeps_the_stratum() -> None:
+    assert sample_trial(5).at_nominal().stratum == "adverse"

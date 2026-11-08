@@ -2,6 +2,9 @@
 Sampled from a seed with the ranges in docs/design.md, so the same seed always gives
 the same trial. Planner confidence is not sampled here: it is assigned when the trial
 set is frozen, within each outcome class and cause label
+
+Even seeds draw the hidden parameters from their full ranges, odd seeds from their
+adverse ends, so that hidden-cause failures are common enough to sample (stratified pool)
 """
 
 import math
@@ -29,6 +32,10 @@ TRANSPORT_VELOCITY_RANGE = (0.10, 0.35)  # m/s
 OBSTACLE_PROBABILITY = 0.5
 OBSTACLE_HEIGHT_RANGE = (0.05, 0.25)  # m
 OBJECT_LABELS = ("cup", "jar", "canister")
+ADVERSE_FILL_RANGE = (0.7, 0.9)  # heavier, liquid close to the rim
+ADVERSE_FRICTION_RANGE = (0.3, 0.5)  # slippery
+ADVERSE_COM_OFFSET_RANGE = (0.010, 0.015)  # m, off-balance
+ADVERSE_WALL_THICKNESS_RANGE = (0.002, 0.003)  # m, larger inner volume, more liquid
 
 Bounds = tuple[float, float]
 Point2 = tuple[float, float]
@@ -41,6 +48,7 @@ class Trial:
     obstacle_height: float | None  # m, None when there is no obstacle
     object_label: str
     container: ContainerParams  # hidden
+    stratum: str = "full"  # "full", or "adverse" for odd seeds
 
     def at_nominal(self) -> "Trial":
         """The same trial with every hidden parameter at its nominal value"""
@@ -81,10 +89,14 @@ def sample_trial(seed: int) -> Trial:
         _uniform(rng, OBSTACLE_HEIGHT_RANGE) if rng.random() < OBSTACLE_PROBABILITY else None
     )
     object_label = OBJECT_LABELS[int(rng.integers(len(OBJECT_LABELS)))]
+    adverse = seed % 2 == 1
     container = ContainerParams(
-        wall_thickness=_uniform(rng, WALL_THICKNESS_RANGE),
-        friction=_uniform(rng, FRICTION_RANGE),
-        com_offset=_uniform(rng, COM_OFFSET_RANGE),
-        fill_level=_uniform(rng, FILL_RANGE),
+        wall_thickness=_uniform(
+            rng, ADVERSE_WALL_THICKNESS_RANGE if adverse else WALL_THICKNESS_RANGE
+        ),
+        friction=_uniform(rng, ADVERSE_FRICTION_RANGE if adverse else FRICTION_RANGE),
+        com_offset=_uniform(rng, ADVERSE_COM_OFFSET_RANGE if adverse else COM_OFFSET_RANGE),
+        fill_level=_uniform(rng, ADVERSE_FILL_RANGE if adverse else FILL_RANGE),
     )
-    return Trial(seed, plan, obstacle_height, object_label, container)
+    stratum = "adverse" if adverse else "full"
+    return Trial(seed, plan, obstacle_height, object_label, container, stratum)

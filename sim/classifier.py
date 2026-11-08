@@ -56,10 +56,10 @@ def classify(log: TrialLog, target: tuple[float, float]) -> Classification:
 
     if log.robot_table_contact or log.robot_obstacle_contact or log.container_obstacle_contact:
         outcome = Outcome.COLLISION
-    elif max_slip > SLIP_DISTANCE or min_fingers == 0:
-        outcome = Outcome.SLIP_OR_DROP
     elif escaped >= SPILL_MARKERS:
         outcome = Outcome.SPILL
+    elif max_slip > SLIP_DISTANCE or min_fingers == 0:
+        outcome = Outcome.SLIP_OR_DROP
     elif placement_distance > PLACEMENT_DISTANCE or final_tilt > PLACEMENT_TILT:
         outcome = Outcome.PLACEMENT_ERROR
     else:

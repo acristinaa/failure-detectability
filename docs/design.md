@@ -60,8 +60,8 @@ half low. A fixed seed places the extra trial in odd-sized cells
 | Class | Criterion |
 |---|---|
 | Collision | Robot contacts table or obstacle, or container contacts obstacle |
-| Slip or drop | Container moves more than 2 cm relative to the closed gripper, or loses contact with both fingers before release |
 | Spill | 2 or more marker spheres outside the container at the end of the trial |
+| Slip or drop | Container moves more than 2 cm relative to the closed gripper, or loses contact with both fingers before release |
 | Placement error | Final position more than 3 cm from target, or final tilt more than 15° |
 | Success | None of the above |
 
@@ -77,6 +77,11 @@ still fails, the cause is visible; if it succeeds, the cause is hidden
 
 From about 200 seeded candidates, 60 are frozen: 20 success and 10 per failure
 class, with at least 16 hidden-cause failures (8 per confidence band)
+
+Candidates come from two strata. Even seeds draw every parameter from the ranges
+above. Odd seeds draw the hidden parameters from their adverse ends: fill level
+0.7–0.9, friction 0.3–0.5, centre-of-mass offset 1.0–1.5 cm, wall thickness 2–3 mm.
+Outcome and cause come from simulation and the counterfactual in both strata
 
 ## Measures
 
