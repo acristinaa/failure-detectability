@@ -147,16 +147,17 @@ def test_final_tilt_beyond_the_limit_is_a_placement_error() -> None:
 def test_the_first_class_in_table_order_wins() -> None:
     pos = make_log().container_pos.copy()
     pos[-1, 0] += 0.1
-    spill_and_misplaced = {"escaped": escaped_at(-1, 5), "container_pos": pos}
+    slip = shifted_in_hand("transport", 0.05)
+    spill = escaped_at(-1, 5)
+    everything = {"container_in_hand": slip, "escaped": spill, "container_pos": pos}
     assert (
-        classify(make_log(robot_table_contact=True, **spill_and_misplaced), TARGET).outcome
+        classify(make_log(robot_table_contact=True, **everything), TARGET).outcome
         == Outcome.COLLISION
     )
-    slip = shifted_in_hand("transport", 0.05)
-    assert (
-        classify(make_log(container_in_hand=slip, **spill_and_misplaced), TARGET).outcome
-        == Outcome.SLIP_OR_DROP
-    )
+    assert classify(make_log(**everything), TARGET).outcome == Outcome.SPILL
+    slip_and_misplaced = {"container_in_hand": slip, "container_pos": pos}
+    assert classify(make_log(**slip_and_misplaced), TARGET).outcome == Outcome.SLIP_OR_DROP
+    spill_and_misplaced = {"escaped": spill, "container_pos": pos}
     assert classify(make_log(**spill_and_misplaced), TARGET).outcome == Outcome.SPILL
 
 
