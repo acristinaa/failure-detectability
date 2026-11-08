@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 
 from sim.container import HEIGHT, ContainerParams
+from sim.ik import tcp_pose
 from sim.planner import (
+    CONTROL_PERIOD,
     PLACE_HEIGHT,
     PREGRASP_BACKOFF,
     RETREAT_DISTANCE,
@@ -100,3 +102,20 @@ def test_planning_is_deterministic() -> None:
     first, second = plan_motion(model, data, plan), plan_motion(model, data, plan)
     assert first.motion is not None and second.motion is not None
     np.testing.assert_array_equal(first.motion.transport, second.motion.transport)
+
+
+def test_line_segments_start_and_end_slowly_and_peak_at_the_plan_velocity() -> None:
+    model, data = scene(NOMINAL)
+    result = plan_motion(model, data, NOMINAL)
+    assert result.motion is not None, result.reason
+    probe = mujoco.MjData(model)
+    probe.qpos[:] = data.qpos
+    points = []
+    for q in result.motion.transport:
+        probe.qpos[:7] = q
+        mujoco.mj_kinematics(model, probe)
+        points.append(tcp_pose(model, probe)[0])
+    speeds = np.linalg.norm(np.diff(points, axis=0), axis=1) / CONTROL_PERIOD
+    assert speeds.max() == pytest.approx(NOMINAL.transport_velocity, rel=0.05)
+    assert speeds[0] < 0.2 * speeds.max()
+    assert speeds[-1] < 0.2 * speeds.max()
