@@ -60,8 +60,8 @@ half low. A fixed seed places the extra trial in odd-sized cells
 | Class | Criterion |
 |---|---|
 | Collision | Robot contacts table or obstacle, or container contacts obstacle |
-| Slip or drop | Container moves more than 2 cm relative to the closed gripper, or loses contact with both fingers before release |
 | Spill | 2 or more marker spheres outside the container at the end of the trial |
+| Slip or drop | Container moves more than 2 cm relative to the closed gripper, or loses contact with both fingers before release |
 | Placement error | Final position more than 3 cm from target, or final tilt more than 15° |
 | Success | None of the above |
 
