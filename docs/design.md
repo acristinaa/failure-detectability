@@ -83,6 +83,11 @@ above. Odd seeds draw the hidden parameters from their adverse ends: fill level
 0.7–0.9, friction 0.3–0.5, centre-of-mass offset 1.0–1.5 cm, wall thickness 2–3 mm.
 Outcome and cause come from simulation and the counterfactual in both strata
 
+Within each failure class, up to 5 hidden-cause failures are taken first, then
+visible-cause ones, then the remaining hidden-cause ones if the visible ones run
+out. The frozen set is study/trial_set.csv, selected with a fixed seed from 400
+labelled candidates
+
 ## Measures
 
 A rejection counts as a positive. The unit is one review (participant × trial)
