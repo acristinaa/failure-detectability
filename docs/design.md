@@ -88,6 +88,35 @@ visible-cause ones, then the remaining hidden-cause ones if the visible ones run
 out. The frozen set is study/trial_set.csv, selected with a fixed seed from 400
 labelled candidates
 
+## Participants and assignment
+
+Eight study participants (P01–P08) in two blocks. Block A (P01–P04) and block B
+(P05–P08) each review 30 trials, half of every class: 10 success and 5 per failure
+class. Every trial is reviewed 4 times, all participants in a block see the same trials,
+and each participant sees seeds 2 and 5 as practice first, then their block in an order
+shuffled with a fixed seed. The assignment is study/assignment.csv
+
+| Class | Block A high / low | Block B high / low |
+|---|---|---|
+| Success | 5 / 5 | 5 / 5 |
+| Collision | 3 / 2 | 2 / 3 |
+| Spill | 2 / 3 | 3 / 2 |
+| Slip or drop | 3 / 2 | 3 / 2 |
+| Placement error | 3 / 2 | 2 / 3 |
+| Total | 16 / 14 | 15 / 15 |
+| Hidden-cause trials | 8 | 9 |
+
+Slip or drop has two odd cells (5 hidden-cause, 5 visible-cause), and the seed put the
+extra trial in the high band in both, so the set has 31 high and 29 low trials. An exact
+15 / 15 per participant is impossible; block A takes the extra high trial. Block and
+reviewer group are confounded: a difference between the two halves of the set cannot be
+separated from a difference between the two groups of reviewers
+
+Participants type their name; the app assigns the next free ID and keeps the name only in
+participants.csv, never in the responses. Two pilot participants (X01, X02) reuse the
+sequences of P01 and P02, mapped in code and not in study/assignment.csv. The pilot app
+(python -m review --pilot) writes to data/pilot/, and pilot data is discarded
+
 ## Measures
 
 A rejection counts as a positive. The unit is one review (participant × trial)
