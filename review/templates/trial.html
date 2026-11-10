@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block main_class %} class="trial-page"{% endblock %}
+{% block content %}
+<div class="trial">
+<div class="views">
+  <img src="{{ url_for('image', position=position, view='top') }}" width="{{ image_size[0] }}" height="{{ image_size[1] }}" alt="Top view of the scene and planned path">
+  <img src="{{ url_for('image', position=position, view='side') }}" width="{{ image_size[0] }}" height="{{ image_size[1] }}" alt="Side view of the scene and planned path">
+</div>
+<div class="proposal">
+<p class="progress">{{ position }} / {{ total }}{% if practice %} practice{% endif %}</p>
+<table>
+  {% for label, value in rows %}
+  <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+  {% endfor %}
+</table>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post">
+  <p class="decision">
+    <label class="choice"><input type="radio" name="decision" value="approve"> Approve</label>
+    <label class="choice"><input type="radio" name="decision" value="reject"> Reject</label>
+  </p>
+  <p>
+    <label>If you reject, which failure do you expect?
+      <select name="expected_class">
+        <option value="">(choose)</option>
+        {% for value, label in classes.items() %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </p>
+  <p><button type="submit">Submit</button></p>
+</form>
+</div>
+</div>
+{% endblock %}

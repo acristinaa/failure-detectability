@@ -10,3 +10,5 @@ dist/
 .DS_Store
 data/raw/
 data/labels.csv
+data/responses/
+data/pilot/
