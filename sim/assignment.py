@@ -1,11 +1,12 @@
 """Which participant reviews which trials, in which order
 
-Each frozen trial is reviewed by REVIEWS_PER_TRIAL participants. Within each outcome
-class the trials are lined up alternating high and low confidence; the first review of
-trial i goes to participant i mod n, the second to participant (i + 1) mod n. So the two
-reviews of a trial go to different people, everyone gets the same number from each
-class, and the bands alternate for each person. Each person's trials are shuffled with a
-fixed seed and follow the same practice trials
+The participants form two blocks of four, and each block reviews half of the frozen set,
+so every trial is reviewed REVIEWS_PER_TRIAL times. Each outcome class is split in half
+within its confidence bands; when a band has an odd count, its larger share goes to the
+block with fewer high-confidence trials so far (block A on a tie). The split is redrawn
+with the same generator until block A has the smaller half of the hidden-cause trials.
+Each person's trials are shuffled with a fixed seed and follow the same practice trials.
+Pilots reuse the sequence of a study participant (PILOTS) and are not in the file
 
 Write with: python -m sim.assignment --practice SEED SEED --out study/assignment.csv
 """
@@ -21,9 +22,12 @@ from sim.classifier import Outcome
 from sim.counterfactual import Cause
 from sim.trial_set import DEFAULT_TRIAL_SET, QUOTAS, FrozenTrial
 
-PARTICIPANTS = ("P01", "P02", "P03", "P04", "P05")
-REVIEWS_PER_TRIAL = 2
+PARTICIPANTS = ("P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08")
+BLOCKS = (PARTICIPANTS[:4], PARTICIPANTS[4:])  # block A, block B
+REVIEWS_PER_TRIAL = len(BLOCKS[0])
+PILOTS = {"X01": "P01", "X02": "P02"}  # pilot ID -> participant whose sequence it reuses
 ASSIGN_SEED = 0
+MAX_ATTEMPTS = 1000
 DEFAULT_ASSIGNMENT = Path("study/assignment.csv")
 
 
@@ -43,33 +47,39 @@ def _shuffled(trials: list[FrozenTrial], rng: np.random.Generator) -> list[Froze
     return [trials[i] for i in rng.permutation(len(trials))]
 
 
-def _alternating(trials: list[FrozenTrial], rng: np.random.Generator) -> list[FrozenTrial]:
-    ordered = sorted(trials, key=lambda t: t.seed)
-    highs = _shuffled([t for t in ordered if t.band == "high"], rng)
-    lows = _shuffled([t for t in ordered if t.band == "low"], rng)
-    line: list[FrozenTrial] = []
-    for i in range(max(len(highs), len(lows))):
-        line.extend(highs[i : i + 1])
-        line.extend(lows[i : i + 1])
-    return line
+def _split(trials: list[FrozenTrial], rng: np.random.Generator) -> list[list[FrozenTrial]]:
+    """Both blocks' halves of the set, the larger high share to the block with fewer highs"""
+    halves: list[list[FrozenTrial]] = [[], []]
+    for outcome in QUOTAS:
+        ordered = sorted((t for t in trials if t.outcome == outcome), key=lambda t: t.seed)
+        if len(ordered) % 2:
+            raise AssignmentError(f"{outcome}: {len(ordered)} trials, not divisible by 2")
+        highs = _shuffled([t for t in ordered if t.band == "high"], rng)
+        lows = _shuffled([t for t in ordered if t.band == "low"], rng)
+        first = min((0, 1), key=lambda b: sum(t.band == "high" for t in halves[b]))
+        k_high, k_low = (len(highs) + 1) // 2, len(lows) // 2
+        halves[first] += highs[:k_high] + lows[:k_low]
+        halves[1 - first] += highs[k_high:] + lows[k_low:]
+    return halves
 
 
 def assign(
     trials: list[FrozenTrial], practice: tuple[int, int], seed: int = ASSIGN_SEED
 ) -> list[Slot]:
-    """Every participant's sequence: the practice trials, then their share of the set"""
+    """Every participant's sequence: the practice trials, then their block's half of the set"""
     if {t.seed for t in trials} & set(practice):
         raise AssignmentError("practice seeds must not be in the trial set")
     rng = np.random.default_rng(seed)
-    n = len(PARTICIPANTS)
-    own: dict[str, list[int]] = {p: [] for p in PARTICIPANTS}
-    for outcome in QUOTAS:
-        line = _alternating([t for t in trials if t.outcome == outcome], rng)
-        if len(line) % n:
-            raise AssignmentError(f"{outcome}: {len(line)} trials, not divisible by {n}")
-        for copy in range(REVIEWS_PER_TRIAL):
-            for i, t in enumerate(line):
-                own[PARTICIPANTS[(i + copy) % n]].append(t.seed)
+    hidden = sum(t.cause == Cause.HIDDEN for t in trials)
+    for _ in range(MAX_ATTEMPTS):
+        halves = _split(trials, rng)
+        if sum(t.cause == Cause.HIDDEN for t in halves[0]) == hidden // 2:
+            break
+    else:
+        raise AssignmentError(f"no split with {hidden // 2} hidden-cause trials in block A")
+    own = {
+        p: [t.seed for t in half] for block, half in zip(BLOCKS, halves, strict=True) for p in block
+    }
     slots: list[Slot] = []
     for p in PARTICIPANTS:
         order = [own[p][i] for i in rng.permutation(len(own[p]))]
