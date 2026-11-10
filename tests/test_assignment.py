@@ -146,8 +146,8 @@ def test_hidden_cause_trials_split_8_and_9_between_the_blocks() -> None:
         assert hidden == BLOCK_HIDDEN[block_of(p)], p
 
 
-def test_pilots_reuse_the_sequences_of_p01_and_p02_and_are_not_in_the_assignment() -> None:
-    assert PILOTS == {"X01": "P01", "X02": "P02"}
+def test_pilots_reuse_one_sequence_from_each_block_and_are_not_in_the_assignment() -> None:
+    assert PILOTS == {"X01": "P01", "X02": "P05"}  # block A and block B
     assert {s.participant for s in assign(STUDY_SET, STUDY_PRACTICE)} == set(PARTICIPANTS)
 
 

@@ -25,7 +25,7 @@ from sim.trial_set import DEFAULT_TRIAL_SET, QUOTAS, FrozenTrial
 PARTICIPANTS = ("P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08")
 BLOCKS = (PARTICIPANTS[:4], PARTICIPANTS[4:])  # block A, block B
 REVIEWS_PER_TRIAL = len(BLOCKS[0])
-PILOTS = {"X01": "P01", "X02": "P02"}  # pilot ID -> participant whose sequence it reuses
+PILOTS = {"X01": "P01", "X02": "P05"}  # pilot ID -> reused sequence, one from each block
 ASSIGN_SEED = 0
 MAX_ATTEMPTS = 1000
 DEFAULT_ASSIGNMENT = Path("study/assignment.csv")

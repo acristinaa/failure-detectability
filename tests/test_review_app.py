@@ -133,7 +133,7 @@ def test_trial_pages_need_a_registered_browser(app: Flask, tmp_path: Path) -> No
     assert rows(tmp_path / "responses.csv") == []
 
 
-def test_pilot_mode_gives_out_x01_and_x02_with_the_trials_of_p01_and_p02(tmp_path: Path) -> None:
+def test_pilot_mode_gives_out_x01_and_x02_with_the_trials_of_p01_and_p05(tmp_path: Path) -> None:
     app = make_app(tmp_path, pilot=True)
     first, _, _ = register(app, "Pilot One")
     second, _, _ = register(app, "Pilot Two")
@@ -145,7 +145,7 @@ def test_pilot_mode_gives_out_x01_and_x02_with_the_trials_of_p01_and_p02(tmp_pat
     with (STUDY / "assignment.csv").open() as f:
         study = {(r["participant"], r["position"]): r["seed"] for r in csv.DictReader(f)}
     recorded = [(r["participant"], r["seed"]) for r in rows(tmp_path / "responses.csv")]
-    assert recorded == [("X01", study["P01", "3"]), ("X02", study["P02", "3"])]
+    assert recorded == [("X01", study["P01", "3"]), ("X02", study["P05", "3"])]
 
 
 def test_pilot_output_goes_to_data_pilot() -> None:
