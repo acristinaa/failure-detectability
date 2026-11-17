@@ -1,7 +1,7 @@
 """Contact sheets of executed trials, for checking the classifier's labels by eye
 
 Unlike the proposal images, a replay runs the trial's real container, so the hidden values
-shape what is shown. Markers are drawn in blue so that escaped ones stand out on the table.
+shape what is shown. Markers are drawn in red so that escaped ones stand out on the blue floor.
 Rendering and colours only read the state, the physics is the same as in run_trial
 (tests/test_replay.py)
 Make the blind sample with: python -m sim.replay --per-class 4
@@ -33,7 +33,7 @@ SAMPLE_SEED = 0  # fixed, so the same sheets come out every time
 FRAME_PERIOD = 0.1  # s of simulated time between captured frames
 FRAMES_PER_VIEW = 8
 COLUMNS = 4
-MARKER_RGBA = (0.1, 0.3, 1.0, 1.0)
+MARKER_RGBA = (1.0, 0.1, 0.1, 1.0)
 
 Frame = dict[str, Image3]
 
@@ -75,6 +75,7 @@ def replay_trial(trial: Trial) -> tuple[TrialLog, list[Frame]]:
     model = build_scene(trial.container, plan.start, plan.target, trial.obstacle_height)
     for body in marker_body_ids(model):
         model.geom_rgba[model.geom_bodyid == body] = MARKER_RGBA
+    model.mat_reflectance[:] = 0.0  # no mirror images in the floor, as in sim/proposal.py
     data = mujoco.MjData(model)
     reset_to_home(model, data)
     filmer = _Filmer(model)
