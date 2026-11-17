@@ -1,5 +1,6 @@
 import csv
 import re
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -157,9 +158,15 @@ def test_pilot_output_goes_to_data_pilot() -> None:
     assert output(pilot=True) == Path("data/pilot")
 
 
-def test_output_folders_are_ignored_by_git() -> None:
-    ignored = Path(".gitignore").read_text().split()
-    assert "data/responses/" in ignored and "data/pilot/" in ignored
+def test_data_folder_is_ignored_by_git() -> None:
+    # participants.csv holds real names
+    for path in (
+        "data/responses/participants.csv",
+        "data/pilot/participants.csv",
+        "data/responses_backup_2026-11-12/participants.csv",
+    ):
+        result = subprocess.run(["git", "check-ignore", "-q", path], check=False)
+        assert result.returncode == 0, path
 
 
 def test_the_participant_never_sees_their_id_or_the_word_pilot(tmp_path: Path) -> None:
