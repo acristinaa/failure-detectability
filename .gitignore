@@ -8,7 +8,4 @@ dist/
 .mypy_cache/
 .venv/
 .DS_Store
-data/raw/
-data/labels.csv
-data/responses/
-data/pilot/
+data/
