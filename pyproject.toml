@@ -22,7 +22,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["sim*", "review*"]
+include = ["sim*", "review*", "analysis*"]
 
 [tool.ruff]
 line-length = 100
@@ -37,7 +37,7 @@ testpaths = ["tests"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["sim", "review", "tests"]
+files = ["sim", "review", "analysis", "tests"]
 
 [[tool.mypy.overrides]]
 module = ["mujoco", "mujoco.*"]

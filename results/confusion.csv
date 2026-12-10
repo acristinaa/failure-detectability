@@ -1,0 +1,17 @@
+actual,response,reviews
+collision,approve,11
+collision,collision,33
+collision,placement_error,1
+slip_or_drop,approve,20
+slip_or_drop,collision,1
+slip_or_drop,slip_or_drop,1
+spill,approve,38
+spill,collision,1
+spill,placement_error,4
+spill,slip_or_drop,1
+spill,spill,1
+success,approve,64
+success,collision,6
+success,placement_error,2
+success,slip_or_drop,3
+success,spill,2

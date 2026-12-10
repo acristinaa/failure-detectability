@@ -1,0 +1,5 @@
+class,reviews,trials,rejected,measure,rate
+collision,45,10,34,sensitivity,0.756
+slip_or_drop,22,5,2,sensitivity,0.091
+spill,45,10,7,sensitivity,0.156
+success,77,17,13,false-positive rate,0.169
