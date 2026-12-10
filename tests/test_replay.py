@@ -23,7 +23,7 @@ def test_replay_runs_the_same_physics_as_the_harness() -> None:
     for name in ("time", "phase", "container_pos", "container_quat", "escaped", "tilt"):
         np.testing.assert_array_equal(getattr(log, name), getattr(expected, name))
     assert log.tilt_integral == expected.tilt_integral
-    assert classify(log, trial.plan.target).outcome == row["outcome"]
+    assert classify(log, trial.plan.target).outcome == classify(expected, trial.plan.target).outcome
     width, height = IMAGE_SIZE
     assert len(frames) > 1
     assert all(frames[-1][name].shape == (height, width, 3) for name in CAMERAS)

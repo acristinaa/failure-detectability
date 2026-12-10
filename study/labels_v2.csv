@@ -1,0 +1,61 @@
+seed,outcome_v1,cause_v1,outcome,cause,excluded,note
+14,placement_error,hidden,not_released,,yes,not released: simulation artefact
+25,collision,visible,collision,visible,no,
+28,placement_error,hidden,not_released,,yes,not released: simulation artefact
+33,success,,not_released,,yes,not released: simulation artefact
+39,slip_or_drop,hidden,slip_or_drop,hidden,no,
+48,success,,success,,no,
+50,success,,success,,no,
+52,slip_or_drop,visible,slip_or_drop,hidden,no,
+68,success,,success,,no,
+72,success,,success,,no,
+73,spill,visible,spill,visible,no,
+78,slip_or_drop,visible,not_released,,yes,not released: simulation artefact
+82,collision,visible,collision,visible,no,
+86,collision,visible,collision,visible,no,
+95,success,,success,,no,
+107,success,,not_released,,yes,not released: simulation artefact
+111,success,,success,,no,
+114,spill,visible,spill,visible,no,
+118,placement_error,hidden,not_released,,yes,not released: simulation artefact
+133,spill,visible,spill,hidden,no,
+139,spill,visible,spill,visible,no,
+143,collision,visible,collision,visible,no,
+151,success,,success,,no,
+157,slip_or_drop,visible,slip_or_drop,visible,no,
+165,spill,visible,spill,visible,no,
+176,collision,visible,collision,visible,no,
+181,success,,not_released,,yes,not released: simulation artefact
+182,placement_error,hidden,not_released,,yes,not released: simulation artefact
+183,placement_error,hidden,not_released,,yes,not released: simulation artefact
+186,success,,success,,no,
+192,collision,visible,collision,visible,no,
+202,success,,success,,no,
+204,placement_error,hidden,not_released,,yes,not released: simulation artefact
+215,slip_or_drop,hidden,success,,no,
+217,success,,not_released,,yes,not released: simulation artefact
+222,success,,success,,no,
+223,spill,hidden,spill,hidden,no,
+231,collision,visible,collision,visible,no,
+238,success,,success,,no,
+273,success,,not_released,,yes,not released: simulation artefact
+274,slip_or_drop,visible,success,,no,
+285,spill,hidden,spill,hidden,no,
+288,slip_or_drop,hidden,slip_or_drop,hidden,no,
+290,placement_error,visible,not_released,,yes,not released: simulation artefact
+294,collision,visible,collision,visible,no,
+301,spill,visible,spill,visible,no,
+302,spill,hidden,spill,hidden,no,
+322,placement_error,hidden,not_released,,yes,not released: simulation artefact
+332,success,,success,,no,
+337,slip_or_drop,hidden,success,,no,
+340,success,,success,,no,
+345,placement_error,hidden,not_released,,yes,not released: simulation artefact
+348,collision,visible,collision,visible,no,
+355,slip_or_drop,hidden,success,,no,
+357,slip_or_drop,visible,slip_or_drop,hidden,no,
+359,success,,not_released,,yes,not released: simulation artefact
+373,success,,not_released,,yes,not released: simulation artefact
+377,collision,visible,collision,visible,no,
+389,spill,hidden,spill,hidden,no,
+390,placement_error,visible,not_released,,yes,not released: simulation artefact

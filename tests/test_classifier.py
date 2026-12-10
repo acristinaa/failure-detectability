@@ -1,4 +1,5 @@
 import dataclasses
+import math
 from typing import Any
 
 import numpy as np
@@ -21,6 +22,7 @@ from sim.trial import Trial, sample_trial
 TARGET = (0.5, 0.2)
 PER_PHASE = 3
 CLOSED = ("lift", "transport", "lower")
+SLIPPING = ("lift", "transport")  # in lower the table stops the container while the hand moves on
 
 
 def phase_mask(phase: str) -> np.ndarray:
@@ -73,6 +75,14 @@ def escaped_at(index: int, count: int) -> np.ndarray:
     return escaped
 
 
+def raised_at_end(height: float, tilt: float = 0.0) -> dict[str, np.ndarray]:
+    pos = make_log().container_pos.copy()
+    pos[-1, 2] += height
+    tilts = make_log().tilt.copy()
+    tilts[-1] = tilt
+    return {"container_pos": pos, "tilt": tilts}
+
+
 def test_clean_trial_is_a_success() -> None:
     assert classify(make_log(), TARGET).outcome == Outcome.SUCCESS
 
@@ -84,10 +94,16 @@ def test_any_collision_flag_is_a_collision(flag: str) -> None:
     assert classify(make_log(**{flag: True}), TARGET).outcome == Outcome.COLLISION
 
 
-@pytest.mark.parametrize("phase", CLOSED)
-def test_slip_beyond_the_limit_while_closed_is_slip_or_drop(phase: str) -> None:
+@pytest.mark.parametrize("phase", SLIPPING)
+def test_slip_beyond_the_limit_while_carried_is_slip_or_drop(phase: str) -> None:
     log = make_log(container_in_hand=shifted_in_hand(phase, SLIP_DISTANCE + 0.005))
     assert classify(log, TARGET).outcome == Outcome.SLIP_OR_DROP
+
+
+def test_container_stopped_by_the_table_while_lowering_is_not_slip() -> None:
+    # Found by checking labels by eye: every slip_or_drop trial in the trial set was this
+    log = make_log(container_in_hand=shifted_in_hand("lower", SLIP_DISTANCE + 0.01))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
 
 
 def test_slip_within_the_limit_is_not_slip() -> None:
@@ -109,6 +125,22 @@ def test_losing_both_fingers_while_closed_is_slip_or_drop(phase: str) -> None:
 def test_one_finger_still_touching_is_not_a_drop() -> None:
     log = make_log(finger_contacts=fingers_during("transport", 1))
     assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_container_still_up_in_the_gripper_at_the_end_is_not_released() -> None:
+    log = make_log(**raised_at_end(0.05))
+    assert classify(log, TARGET).outcome == Outcome.NOT_RELEASED
+
+
+def test_small_rise_at_the_end_is_not_a_failure_to_release() -> None:
+    log = make_log(**raised_at_end(0.01))
+    assert classify(log, TARGET).outcome == Outcome.SUCCESS
+
+
+def test_container_lying_on_its_side_is_not_a_failure_to_release() -> None:
+    # Lying down raises the base centre by about one radius, as in the spill trials
+    log = make_log(**raised_at_end(0.03, tilt=math.pi / 2))
+    assert classify(log, TARGET).outcome == Outcome.PLACEMENT_ERROR
 
 
 def test_escaped_markers_at_the_end_are_a_spill() -> None:
@@ -161,6 +193,14 @@ def test_the_first_class_in_table_order_wins() -> None:
     assert classify(make_log(**spill_and_misplaced), TARGET).outcome == Outcome.SPILL
 
 
+def test_not_released_comes_after_collision_and_before_the_rest() -> None:
+    raised = raised_at_end(0.05)
+    rest = {"container_in_hand": shifted_in_hand("transport", 0.05), "escaped": escaped_at(-1, 5)}
+    hit = make_log(robot_obstacle_contact=True, **raised, **rest)
+    assert classify(hit, TARGET).outcome == Outcome.COLLISION
+    assert classify(make_log(**raised, **rest), TARGET).outcome == Outcome.NOT_RELEASED
+
+
 def test_trial_that_was_not_executed_has_no_outcome() -> None:
     empty = make_log(
         completed=False,
@@ -179,6 +219,7 @@ def test_trial_that_was_not_executed_has_no_outcome() -> None:
 def test_measured_values_are_reported() -> None:
     pos = make_log().container_pos.copy()
     pos[-1, 0] += 0.01
+    pos[-1, 2] += 0.015
     log = make_log(
         container_in_hand=shifted_in_hand("transport", 0.012),
         escaped=escaped_at(-1, 1),
@@ -189,6 +230,7 @@ def test_measured_values_are_reported() -> None:
     assert result.max_slip == pytest.approx(0.012)
     assert result.escaped == 1
     assert result.placement_distance == pytest.approx(0.01)
+    assert result.final_rise == pytest.approx(0.015)
     assert result.final_tilt == pytest.approx(0.0)
     assert result.tilt_integral == pytest.approx(0.3)
 
@@ -223,7 +265,16 @@ def test_simulated_transport_at_0_30_keeps_the_container() -> None:
 
 def test_simulated_retreat_does_not_drag_the_container() -> None:
     # Seed 14: the old retreat (10 cm back along the approach) dragged it about 8 cm
+    # Only sideways movement is checked here; the lift on retreat is the next test
     log = run_trial(sample_trial(14))
     released = np.flatnonzero(log.phase == PHASES.index("open"))[-1]
     moved = np.linalg.norm(log.container_pos[-1, :2] - log.container_pos[released, :2])
     assert moved < 0.01
+
+
+def test_simulated_seed_14_is_not_released() -> None:
+    # Known limitation (docs/design.md): the closed fingers sink into the wall, and the
+    # left one still holds the container when the hand retreats
+    trial = sample_trial(14)
+    result = classify(run_trial(trial), trial.plan.target)
+    assert result.outcome == Outcome.NOT_RELEASED, result

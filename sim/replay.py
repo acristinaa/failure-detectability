@@ -1,5 +1,4 @@
 """Contact sheets of executed trials, for checking the classifier's labels by eye
-
 Unlike the proposal images, a replay runs the trial's real container, so the hidden values
 shape what is shown. Markers are drawn in red so that escaped ones stand out on the blue floor.
 Rendering and colours only read the state, the physics is the same as in run_trial
@@ -7,6 +6,8 @@ Rendering and colours only read the state, the physics is the same as in run_tri
 Make the blind sample with: python -m sim.replay --per-class 4
 Sheets are numbered in shuffled order. key.csv says which seed and label each one is,
 so open it only after filling in my_labels.csv
+Labels come from study/labels_v2.csv. The check described in docs/design.md was made with
+the first labels (study/trial_set.csv), and found the problems that labels_v2 corrects
 """
 
 import argparse
@@ -28,7 +29,7 @@ from sim.scene import build_scene, reset_to_home
 from sim.trial import Trial, sample_trial
 
 DEFAULT_OUT = Path("data/validation")
-TRIAL_SET = Path("study/trial_set.csv")
+LABELS = Path("study/labels_v2.csv")
 SAMPLE_SEED = 0  # fixed, so the same sheets come out every time
 FRAME_PERIOD = 0.1  # s of simulated time between captured frames
 FRAMES_PER_VIEW = 8
@@ -127,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     if labels_path.exists():
         print(f"{labels_path} already exists, not overwriting your labels")
         return 1
-    with TRIAL_SET.open() as f:
+    with LABELS.open() as f:
         rows = list(csv.DictReader(f))
     outcomes = {int(r["seed"]): r["outcome"] for r in rows}
     seeds = blind_sample(rows, args.per_class)
@@ -138,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         trial = sample_trial(seed)
         log, frames = replay_trial(trial)
         if classify(log, trial.plan.target).outcome != outcomes[seed]:
-            print(f"{sheet}: the replay does not match {TRIAL_SET}, stopping")
+            print(f"{sheet}: the replay does not match {LABELS}, stopping")
             return 1
         Image.fromarray(contact_sheet(frames)).save(args.out / f"{sheet}.png")
         key.append({"sheet": sheet, "seed": seed, "outcome": outcomes[seed]})
