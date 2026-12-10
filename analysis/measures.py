@@ -72,6 +72,7 @@ def approval_grid(pairs: list[Pair]) -> list[Row]:
                 "band": band,
                 "truth": column,
                 "reviews": len(group),
+                "trials": len({trial.seed for _, trial in group}),  # unique trials
                 "approved": approved,
                 "approval_rate": _rate(approved, len(group)),
             }
@@ -103,6 +104,7 @@ def per_class(pairs: list[Pair]) -> list[Row]:
             {
                 "class": outcome,
                 "reviews": len(group),
+                "trials": len({trial.seed for _, trial in group}),
                 "rejected": rejected,
                 "measure": "false-positive rate" if outcome == "success" else "sensitivity",
                 "rate": _rate(rejected, len(group)),

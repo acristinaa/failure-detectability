@@ -109,3 +109,15 @@ def test_practice_reviews_are_not_loaded(tmp_path: Path) -> None:
         "P01,3,14,0,reject,spill,7.5,t\n"
     )
     assert load_reviews([path]) == [Review("P01", 14, False, "spill", 7.5)]
+
+
+def test_approval_grid_counts_trials_as_well_as_reviews() -> None:
+    grid = {(r["band"], r["truth"]): r for r in approval_grid(PAIRS)}
+    assert grid[("high", "would succeed")]["trials"] == 1  # 2 reviews of one trial
+    assert grid[("high", "hidden cause")]["trials"] == 1
+
+
+def test_per_class_counts_trials_as_well_as_reviews() -> None:
+    rows = {r["class"]: r for r in per_class(PAIRS)}
+    assert rows["success"]["trials"] == 2
+    assert rows["spill"]["trials"] == 1

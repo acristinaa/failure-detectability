@@ -1,0 +1,7 @@
+band,truth,reviews,trials,approved,approval_rate
+high,hidden cause,17,4,17,1.0
+high,visible cause,37,8,14,0.378
+high,would succeed,50,11,43,0.86
+low,hidden cause,21,5,18,0.857
+low,visible cause,37,8,20,0.541
+low,would succeed,27,6,21,0.778

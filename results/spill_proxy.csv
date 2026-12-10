@@ -1,0 +1,5 @@
+class,trials,escaped_median,tilt_integral_median,tilt_integral_min,tilt_integral_max
+collision,10,0.0,0.1,0.0,10.14
+slip_or_drop,5,0.0,0.2,0.1,0.3
+spill,10,75.5,6.4,0.18,12.97
+success,17,0.0,0.3,0.13,1.52
